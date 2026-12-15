@@ -38,10 +38,12 @@
     const bot = globalState?.activeBot;
     if (!bot) return;
 
-    document.getElementById('hudBotName').textContent = `${bot.username} ${bot.isSimulator ? '· DEMO' : ''}`;
+    document.getElementById('hudBotName').textContent = bot.username;
     document.getElementById('hudVersion').textContent = `MC ${bot.detectedVersion}`;
     document.getElementById('hudTimer').textContent = `⏱ ${fmtTime(bot.rates?.uptimeSec)}`;
-    document.getElementById('hudTask').textContent = `⚡ ${bot.coordinator?.label || 'Ожидание'}`;
+    document.getElementById('hudTask').textContent = bot.status === 'online'
+      ? `⚡ ${bot.coordinator?.label || 'Готов к фарму'}`
+      : `⏸ ${bot.statusMessage || 'Не подключён'}`;
 
     const v = bot.vitals;
     document.getElementById('hudHp').style.width = `${Math.min(100, (v.health / 20) * 100)}%`;

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { ActionCoordinator } = require('../src/core/ActionCoordinator');
 const { createAllModules, MODULE_CATEGORIES } = require('../src/modules');
 const { BUILTIN_PRESETS } = require('../src/core/Presets');
-const { SimulatorSession } = require('../src/core/SimulatorSession');
+const { BotSession } = require('../src/core/BotSession');
 
 test('ActionCoordinator enforces strict priority preemption and release', () => {
   const coord = new ActionCoordinator();
@@ -42,23 +42,23 @@ test('Module registry contains all 24 unique PvE modules across 6 categories', (
   }
 });
 
-test('Presets reference only existing modules and apply cleanly on SimulatorSession', () => {
-  const sim = new SimulatorSession('test_sim');
+test('Presets reference only existing modules and apply cleanly on BotSession', () => {
+  const session = new BotSession('test_mc', { host: 'localhost', port: 25565, username: 'TestFarmer' });
   try {
     for (const preset of BUILTIN_PRESETS) {
       for (const modId of preset.enabledModules) {
-        assert.ok(sim.modules.has(modId), `Preset ${preset.id} references missing module ${modId}`);
+        assert.ok(session.modules.has(modId), `Preset ${preset.id} references missing module ${modId}`);
       }
-      assert.equal(sim.applyPreset(preset.id), true);
-      assert.equal(sim.activePreset, preset.id);
+      assert.equal(session.applyPreset(preset.id), true);
+      assert.equal(session.activePreset, preset.id);
     }
 
     // Profile round-trip export & import
-    const exported = sim.exportProfile();
+    const exported = session.exportProfile();
     assert.equal(exported.schemaVersion, 2);
-    assert.equal(sim.importProfile(exported), true);
+    assert.equal(session.importProfile(exported), true);
   } finally {
-    sim.destroy();
+    session.disconnect('test done');
   }
 });
 

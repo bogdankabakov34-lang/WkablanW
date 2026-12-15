@@ -8,119 +8,140 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <!-- Ambient Cyber-Aurora Background -->
   <div class="ambient-bg" aria-hidden="true">
     <div class="ambient-grid"></div>
     <div class="aurora-orb orb-1"></div>
     <div class="aurora-orb orb-2"></div>
-    <div class="aurora-orb orb-3"></div>
   </div>
 
-  <!-- Top Bar -->
+  <!-- Top Header -->
   <header class="topbar">
     <div class="brand">
       <div class="brand-logo">⚡</div>
       <div>
         <div class="brand-title">
-          VortexPvE
+          VortexPvE Client
           <span class="pill">MC 1.12.2 – 26.1</span>
         </div>
         <div class="brand-sub">
-          <span>PvE Automation Suite v2.0</span>
-          <span id="connPill" class="pill offline"><span class="pulse-dot"></span> Подключение...</span>
+          <span id="connPill" class="pill offline"><span class="pulse-dot"></span> Не подключён</span>
+          <span id="pingSummary" class="ping-summary"></span>
         </div>
       </div>
     </div>
 
     <div class="topbar-actions">
-      <div class="theme-switcher" title="Выбрать тему оформления">
+      <div class="theme-switcher" title="Тема интерфейса">
         <button class="theme-dot active" data-set-theme="cyber" title="Cyber Neon" style="background:linear-gradient(135deg,#38bdf8,#a855f7)"></button>
         <button class="theme-dot" data-set-theme="emerald" title="Diamond Emerald" style="background:linear-gradient(135deg,#22d3ee,#10b981)"></button>
         <button class="theme-dot" data-set-theme="nether" title="Nether Crimson" style="background:linear-gradient(135deg,#fb923c,#f43f5e)"></button>
         <button class="theme-dot" data-set-theme="amethyst" title="Amethyst Void" style="background:linear-gradient(135deg,#e879f9,#facc15)"></button>
       </div>
-
-      <button class="btn btn-primary" id="btnOpenConnect">+ Подключить бота</button>
       <a class="btn" id="linkObsHud" href="/overlay.html" target="_blank" rel="noopener">🎬 OBS HUD</a>
       <button class="btn" id="btnExportProfile">💾 Экспорт</button>
       <label class="btn" style="cursor:pointer;">
         📂 Импорт
         <input type="file" id="inputImportProfile" accept=".json" hidden />
       </label>
-      <button class="btn btn-danger" id="btnEmergencyStop">⛔ СТОП</button>
+      <button class="btn btn-danger" id="btnEmergencyStop">⛔ СТОП ФАРМ</button>
     </div>
   </header>
 
-  <!-- Main Shell -->
+  <!-- Direct Real Minecraft Server Connection Bar -->
+  <section class="connect-strip">
+    <form class="connect-form-inline" id="quickConnectForm">
+      <div class="cf-group cf-host">
+        <label>IP / Адрес сервера Minecraft</label>
+        <input class="input" id="qcHost" name="host" value="localhost" placeholder="localhost или 192.168.1.5 или play.server.ru" required />
+      </div>
+      <div class="cf-group cf-port">
+        <label>Порт</label>
+        <input class="input" id="qcPort" name="port" type="number" value="25565" required />
+      </div>
+      <div class="cf-group cf-user">
+        <label>Ник аккаунта</label>
+        <input class="input" id="qcUser" name="username" value="VortexFarmer" required />
+      </div>
+      <div class="cf-group cf-ver">
+        <label>Версия (1.12.2 – 26.1)</label>
+        <select id="qcVersion" name="version"></select>
+      </div>
+      <div class="cf-group cf-auth">
+        <label>Авторизация</label>
+        <select id="qcAuth" name="auth">
+          <option value="offline">Offline (Пиратка / Локальный)</option>
+          <option value="microsoft">Microsoft (Лицензия)</option>
+        </select>
+      </div>
+      <div class="cf-actions">
+        <button type="button" class="btn" id="btnPingServer" title="Проверить доступность сервера Minecraft">📡 Пинг</button>
+        <button type="button" class="btn" id="btnSaveServer" title="Сохранить сервер в закладки">★</button>
+        <button type="submit" class="btn btn-primary" id="btnMainConnect">⚡ Подключиться</button>
+        <button type="button" class="btn btn-danger" id="btnMainDisconnect" style="display:none;">⏹ Отключиться</button>
+      </div>
+    </form>
+
+    <div class="saved-servers-row" id="savedServersRow"></div>
+  </section>
+
+  <!-- Main Workspace -->
   <main class="shell">
     <!-- Left Sidebar -->
     <aside class="sidebar">
-      <!-- Live Avatar & Vitals Panel -->
+      <!-- Real Server Telemetry -->
       <section class="panel">
         <div class="panel-header">
-          <div class="panel-title">⚡ Активный персонаж</div>
-          <span class="pill" id="verBadge">—</span>
+          <div class="panel-title">📊 Статус клиента</div>
+          <span class="pill" id="verBadge">auto</span>
         </div>
 
-        <div class="avatar-hero">
-          <div class="avatar-stage">
-            <canvas id="avatarCanvas" width="88" height="104"></canvas>
-          </div>
-          <div class="avatar-info">
-            <div class="avatar-bot-name" id="avatarBotName">VortexDemo_01</div>
-            <div class="hearts-row" id="heartsRow" title="Здоровье (HP)"></div>
-            <div class="food-row" id="foodRow" title="Сытость"></div>
-            <div style="font-size:11px; color:var(--emerald); font-weight:800; font-family:var(--mono);" id="xpHeroBadge">✨ XP LVL 0</div>
-          </div>
-        </div>
-
-        <div class="task-banner" id="activeTaskBanner">⚡ Ожидание...</div>
+        <div class="task-banner" id="activeTaskBanner">Ожидание подключения к серверу</div>
 
         <div class="vital-bar-wrap">
-          <div class="vital-label"><span>❤ Здоровье</span><span id="hpText">0 / 20</span></div>
+          <div class="vital-label"><span>❤ Здоровье (HP)</span><span id="hpText">—</span></div>
           <div class="bar-track"><div class="bar-fill bar-hp" id="hpBar" style="width:0%"></div></div>
         </div>
 
         <div class="vital-bar-wrap">
-          <div class="vital-label"><span>🍖 Сытость</span><span id="foodText">0 / 20</span></div>
+          <div class="vital-label"><span>🍖 Сытость</span><span id="foodText">—</span></div>
           <div class="bar-track"><div class="bar-fill bar-food" id="foodBar" style="width:0%"></div></div>
         </div>
 
         <div class="vital-bar-wrap">
-          <div class="vital-label"><span>✨ Опыт</span><span id="xpText">LVL 0</span></div>
+          <div class="vital-label"><span>✨ Опыт (XP)</span><span id="xpText">LVL 0</span></div>
           <div class="bar-track"><div class="bar-fill bar-xp" id="xpBar" style="width:0%"></div></div>
         </div>
 
         <div class="coords-box">
-          <div>XYZ: <strong id="coordsText">—</strong></div>
-          <div>Мир: <span id="dimText">—</span> • Рюкзак: <strong id="invFillText">0%</strong></div>
+          <div>XYZ: <strong id="coordsText">Не в игре</strong></div>
+          <div>Мир: <span id="dimText">—</span> • Пинг: <strong id="pingText">—</strong></div>
+          <div>Рюкзак: <strong id="invFillText">0%</strong> • Режим: <span id="gmText">—</span></div>
         </div>
 
         <div class="kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-val" id="kpiKillsHr">0</div>
-            <div class="kpi-lbl">⚔ Мобов / час</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-val" id="kpiBlocksHr">0</div>
-            <div class="kpi-lbl">⛏ Блоков / час</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-val" id="kpiCropsHr">0</div>
-            <div class="kpi-lbl">🌾 Урожая / час</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-val" id="kpiStored">0</div>
-            <div class="kpi-lbl">📦 В сундуки</div>
-          </div>
+          <div class="kpi-card"><div class="kpi-val" id="kpiKillsHr">0</div><div class="kpi-lbl">⚔ Мобов / час</div></div>
+          <div class="kpi-card"><div class="kpi-val" id="kpiBlocksHr">0</div><div class="kpi-lbl">⛏ Блоков / час</div></div>
+          <div class="kpi-card"><div class="kpi-val" id="kpiCropsHr">0</div><div class="kpi-lbl">🌾 Урожая / час</div></div>
+          <div class="kpi-card"><div class="kpi-val" id="kpiStored">0</div><div class="kpi-lbl">📦 В сундуки</div></div>
         </div>
       </section>
 
-      <!-- Swarm Bot Manager -->
+      <!-- Real Online Players on Server -->
       <section class="panel">
         <div class="panel-header">
-          <div class="panel-title">🤖 Отряд ботов (Swarm)</div>
-          <button class="btn btn-sm" id="btnSpawnDemo" title="Добавить демо-бота">+ Demo</button>
+          <div class="panel-title">👥 Игроки на сервере</div>
+          <span class="pill" id="playersCountBadge">0</span>
+        </div>
+        <div class="players-list" id="playersList">
+          <div class="empty-hint">Подключитесь к серверу — здесь появятся игроки с кнопками «Ко мне» и «Следовать».</div>
+        </div>
+      </section>
+
+      <!-- Multi-Account Swarm Manager -->
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">🤖 Аккаунты (Мульти-фарм)</div>
+          <button class="btn btn-sm btn-primary" id="btnOpenAddAccount">+ Аккаунт</button>
         </div>
         <div class="bot-list" id="botList"></div>
         <div style="display:flex; gap:6px;">
@@ -130,21 +151,21 @@
       </section>
     </aside>
 
-    <!-- Center Workspace -->
+    <!-- Center Panel -->
     <section class="workspace">
       <nav class="tabs">
-        <button class="tab-btn active" data-tab="modules">⚡ Модули (24)</button>
-        <button class="tab-btn" data-tab="radar">📡 Радар & Точки</button>
-        <button class="tab-btn" data-tab="inventory">🎒 Инвентарь</button>
+        <button class="tab-btn active" data-tab="modules">⚡ Модули PvE (24)</button>
+        <button class="tab-btn" data-tab="radar">🗺 Карта мира & Точки</button>
+        <button class="tab-btn" data-tab="inventory">🎒 Инвентарь & WASD</button>
         <button class="tab-btn" data-tab="macros">🎬 Макросы</button>
-        <button class="tab-btn" data-tab="analytics">📊 Аналитика</button>
+        <button class="tab-btn" data-tab="analytics">📊 Статистика</button>
       </nav>
 
       <!-- TAB 1: MODULES -->
       <div class="tab-pane active" id="tab-modules">
         <div class="panel">
           <div class="panel-header">
-            <div class="panel-title">⚡ Быстрые пресеты фарма (1 клик)</div>
+            <div class="panel-title">⚡ Готовые пресеты автоматизации (1 клик)</div>
             <span class="pill" id="activeModulesCount">Активно: 0 / 24</span>
           </div>
           <div class="presets-row" id="presetsRow"></div>
@@ -154,7 +175,7 @@
           <div class="filter-bar">
             <div class="cat-chips" id="catChips"></div>
             <div style="display:flex; gap:7px; align-items:center;">
-              <button class="btn btn-sm" id="btnOnlyEnabled">⚡ Только активные</button>
+              <button class="btn btn-sm" id="btnOnlyEnabled">⚡ Активные</button>
               <input type="search" class="search-input" id="moduleSearch" placeholder="Поиск модуля..." />
             </div>
           </div>
@@ -162,11 +183,11 @@
         </div>
       </div>
 
-      <!-- TAB 2: RADAR & WAYPOINTS -->
+      <!-- TAB 2: REAL WORLD CHUNK MAP & WAYPOINTS -->
       <div class="tab-pane" id="tab-radar">
         <div class="panel">
           <div class="panel-header">
-            <div class="panel-title">📡 Тактический 2D-Сонар (клик по радару = идти туда!)</div>
+            <div class="panel-title">🗺 Карта загруженных чанков и сущностей (клик = идти Pathfinder)</div>
             <div style="display:flex; gap:6px; align-items:center;">
               <span style="font-size:12px; color:var(--text-muted);">Радиус:</span>
               <select id="radarZoom">
@@ -178,10 +199,10 @@
           </div>
           <div class="radar-layout">
             <div class="radar-wrap">
-              <div class="radar-hover-pill" id="radarHoverCoords">Наведите на карту</div>
+              <div class="radar-hover-pill" id="radarHoverCoords">Ожидание подключения...</div>
               <canvas id="radarCanvas" width="448" height="448"></canvas>
               <div class="radar-legend">
-                <span><i class="dot" style="background:#38bdf8"></i>Бот</span>
+                <span><i class="dot" style="background:#38bdf8"></i>Клиент</span>
                 <span><i class="dot" style="background:#f43f5e"></i>Враждебные</span>
                 <span><i class="dot" style="background:#22c55e"></i>Мирные</span>
                 <span><i class="dot" style="background:#facc15"></i>Лут / XP</span>
@@ -194,24 +215,24 @@
             <div style="display:flex; flex-direction:column; gap:10px;">
               <div class="panel-title">🧭 Точки маршрута (Waypoints)</div>
               <form id="wpForm" style="display:grid; grid-template-columns:1fr 68px 64px 68px auto; gap:6px;">
-                <input class="input" id="wpName" placeholder="Имя (farm)" required />
+                <input class="input" id="wpName" placeholder="Имя (storage)" required />
                 <input class="input" id="wpX" type="number" placeholder="X" />
                 <input class="input" id="wpY" type="number" placeholder="Y" />
                 <input class="input" id="wpZ" type="number" placeholder="Z" />
                 <button class="btn btn-emerald" type="submit">+</button>
               </form>
-              <button class="btn btn-sm" id="btnSaveCurrentWp">📍 Сохранить текущую позицию бота</button>
+              <button class="btn btn-sm" id="btnSaveCurrentWp">📍 Сохранить текущие координаты</button>
               <div class="wp-list" id="wpList"></div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- TAB 3: INVENTORY -->
+      <!-- TAB 3: INVENTORY + DIRECT MANUAL CONTROLS -->
       <div class="tab-pane" id="tab-inventory">
         <div class="panel">
           <div class="panel-header">
-            <div class="panel-title">🎒 Инвентарь и экипировка (наведите для просмотра чар)</div>
+            <div class="panel-title">🎒 Инвентарь персонажа на сервере</div>
             <div id="selectedSlotActions" style="display:flex; gap:6px; align-items:center;">
               <span style="font-size:12px; color:var(--text-muted);" id="selectedSlotLabel">Выберите предмет</span>
               <button class="btn btn-sm btn-emerald" id="btnEquipSlot" disabled>В руку</button>
@@ -225,8 +246,31 @@
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;" id="equipGrid"></div>
             </div>
             <div style="display:flex; flex-direction:column; gap:8px;">
-              <div class="panel-title">📦 Рюкзак (27) + Хотбар (9)</div>
+              <div class="panel-title">📦 Слоты 9–35 + Хотбар 36–44</div>
               <div class="inv-grid" id="invGrid"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">🎮 Прямое ручное управление персонажем (удерживайте кнопки)</div>
+          </div>
+          <div class="manual-pad">
+            <div class="wasd-grid">
+              <div></div>
+              <button class="btn" data-hold="forward">W ↑</button>
+              <div></div>
+              <button class="btn" data-hold="left">A ←</button>
+              <button class="btn" data-hold="back">S ↓</button>
+              <button class="btn" data-hold="right">D →</button>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <button class="btn" data-hold="jump">Прыжок (Space)</button>
+              <button class="btn" data-hold="sneak">Присесть (Shift)</button>
+              <button class="btn" data-hold="sprint">Бег (Sprint)</button>
+              <button class="btn btn-emerald" data-action="swing">⚔ Взмах рукой</button>
+              <button class="btn btn-danger" data-action="respawn">↻ Возродиться</button>
             </div>
           </div>
         </div>
@@ -236,7 +280,7 @@
       <div class="tab-pane" id="tab-macros">
         <div class="panel">
           <div class="panel-header">
-            <div class="panel-title">🎬 Конвейер макросов (Сценарии для таймлапсов и видео)</div>
+            <div class="panel-title">🎬 Конвейер макросов (Сценарии автоматизации)</div>
             <div style="display:flex; gap:8px; align-items:center;">
               <label style="font-size:12px; display:flex; align-items:center; gap:5px;">
                 <input type="checkbox" id="macroLoop" checked /> Зациклить
@@ -258,8 +302,8 @@
       <div class="tab-pane" id="tab-analytics">
         <div class="panel">
           <div class="panel-header">
-            <div class="panel-title">📊 Производительность фарма в реальном времени</div>
-            <span class="pill" id="uptimeBadge">Время: 00:00:00</span>
+            <div class="panel-title">📊 Статистика текущей сессии на сервере</div>
+            <span class="pill" id="uptimeBadge">Время в игре: 00:00:00</span>
           </div>
           <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));">
             <div class="kpi-card"><div class="kpi-val" id="statTotalKills">0</div><div class="kpi-lbl">⚔ Убито мобов</div></div>
@@ -283,55 +327,54 @@
       </div>
     </section>
 
-    <!-- Right Dock: Live Console & Chat -->
+    <!-- Right Dock: Real Server Chat & Client Console -->
     <aside class="panel right-dock">
       <div class="panel-header">
-        <div class="panel-title">💬 Живая консоль & Чат</div>
+        <div class="panel-title">💬 Чат сервера & Лог клиента</div>
         <button class="btn btn-sm" id="btnClearConsole">Очистить</button>
       </div>
       <div class="console-box" id="consoleBox"></div>
       <div class="quick-cmds">
-        <button class="btn btn-sm" data-cmd="!status">!status</button>
-        <button class="btn btn-sm" data-cmd="!come">!come</button>
-        <button class="btn btn-sm" data-cmd="!preset mobfarm">!preset mobfarm</button>
-        <button class="btn btn-sm" data-cmd="!preset diamond_mine">!preset mine</button>
-        <button class="btn btn-sm" data-cmd="!help">!help</button>
+        <button class="btn btn-sm" data-cmd="/home">/home</button>
+        <button class="btn btn-sm" data-cmd="/spawn">/spawn</button>
+        <button class="btn btn-sm" data-cmd="/gamemode survival">/gm 0</button>
+        <button class="btn btn-sm" data-cmd="/time set day">/time day</button>
       </div>
       <form class="chat-form" id="chatForm">
-        <input class="input" id="chatInput" placeholder="Сообщение в чат или /команда..." autocomplete="off" />
+        <input class="input" id="chatInput" placeholder="Сообщение в чат сервера или /команда..." autocomplete="off" />
         <button class="btn btn-primary" type="submit">➜</button>
       </form>
     </aside>
   </main>
 
-  <!-- Connect Real Server Modal -->
+  <!-- Add Extra Swarm Account Modal -->
   <div class="modal-backdrop" id="connectModal">
     <div class="modal">
       <div class="panel-header">
-        <div class="brand-title" style="font-size:16px;">🔌 Подключить бота к серверу Minecraft</div>
+        <div class="brand-title" style="font-size:16px;">🤖 Добавить ещё один аккаунт (Swarm)</div>
         <button class="btn btn-sm" id="btnCloseConnect">✕</button>
       </div>
       <form id="connectForm" class="form-grid">
         <div class="form-field">
           <label>Адрес сервера (IP / домен)</label>
-          <input class="input" name="host" value="localhost" placeholder="127.0.0.1 или play.myserver.ru" required />
+          <input class="input" name="host" value="localhost" required />
         </div>
         <div class="form-field">
           <label>Порт</label>
           <input class="input" name="port" type="number" value="25565" required />
         </div>
         <div class="form-field">
-          <label>Ник бота</label>
-          <input class="input" name="username" value="VortexFarmer_1" required />
+          <label>Ник аккаунта</label>
+          <input class="input" name="username" value="VortexFarmer_2" required />
         </div>
         <div class="form-field">
-          <label>Версия Minecraft (1.12.2 – 26.1)</label>
+          <label>Версия Minecraft</label>
           <select name="version" id="selectMcVersion"></select>
         </div>
         <div class="form-field">
           <label>Авторизация</label>
           <select name="auth">
-            <option value="offline">Offline / Локальный / Пиратка</option>
+            <option value="offline">Offline (Пиратка / Локальный)</option>
             <option value="microsoft">Microsoft (Лицензия)</option>
           </select>
         </div>
@@ -341,13 +384,12 @@
         </div>
         <div class="form-field full" style="display:flex; flex-direction:row; justify-content:flex-end; gap:8px; margin-top:6px;">
           <button type="button" class="btn" id="btnCancelConnect">Отмена</button>
-          <button type="submit" class="btn btn-primary">🚀 Подключить к серверу</button>
+          <button type="submit" class="btn btn-primary">⚡ Добавить и подключить</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Rich Minecraft Enchantment Tooltip -->
   <div class="mc-tooltip" id="mcTooltip"></div>
   <div class="toast" id="toast"></div>
 

@@ -5,8 +5,11 @@ const assert = require('node:assert/strict');
 const WebSocket = require('ws');
 const { createAppServer } = require('../src/server');
 
-test('HTTP REST API, OBS Overlay and WebSocket live stream work end-to-end', async () => {
-  const appSrv = createAppServer({ startWithDemo: true });
+test('HTTP REST API, Server Ping, Saved Servers, OBS Overlay and WebSocket work end-to-end', async () => {
+  const os = require('os');
+  const path = require('path');
+  const tmpCfg = path.join(os.tmpdir(), `vortex-test-${Date.now()}.json`);
+  const appSrv = createAppServer({ configFile: tmpCfg });
   await new Promise((resolve) => appSrv.server.listen(0, '127.0.0.1', resolve));
   const { port } = appSrv.server.address();
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -23,13 +26,25 @@ test('HTTP REST API, OBS Overlay and WebSocket live stream work end-to-end', asy
     assert.equal(meta.categories.length, 6);
     assert.ok(meta.presets.length >= 6);
 
-    // 2. Initial state with default Demo bot
+    // 2. Initial state has real disconnected client profile ready for server connection (NO fake simulator!)
     const stateRes = await fetch(`${baseUrl}/api/state`);
     const st = await stateRes.json();
     assert.ok(st.activeBot);
-    assert.equal(st.activeBot.isSimulator, true);
+    assert.equal(st.activeBot.status, 'disconnected');
     assert.equal(st.activeBot.modules.length, 24);
+    assert.ok(Array.isArray(st.savedServers));
     const botId = st.activeBot.id;
+
+    // 2b. Save & delete server bookmark
+    const srvAdd = await fetch(`${baseUrl}/api/servers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'My Survival', host: '192.168.0.10', port: 25565, version: '1.21.4' })
+    });
+    assert.equal(srvAdd.status, 201);
+    const srvData = await srvAdd.json();
+    assert.equal(srvData.server.host, '192.168.0.10');
+    await fetch(`${baseUrl}/api/servers/${srvData.server.id}`, { method: 'DELETE' });
 
     // 3. Toggle a module & update settings
     const modRes = await fetch(`${baseUrl}/api/bots/${botId}/modules/auto_mine`, {
