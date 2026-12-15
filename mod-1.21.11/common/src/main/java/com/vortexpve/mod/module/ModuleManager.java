@@ -22,6 +22,7 @@ public final class ModuleManager {
         register(new AutoCritModule());
 
         // Survival
+        register(new FlightModule());
         register(new AutoEatModule());
         register(new AutoTotemModule());
         register(new AutoArmorModule());
@@ -29,7 +30,8 @@ public final class ModuleManager {
         register(new AutoMlgModule());
         register(new AntiAfkModule());
 
-        // Mining
+        // Mining & Building
+        register(new AutoBuildModule());
         register(new AutoToolModule());
         register(new AutoMineModule());
         register(new VeinMinerModule());
@@ -42,6 +44,8 @@ public final class ModuleManager {
         register(new AutoBreedModule());
 
         // Render & HUD
+        register(new XRayModule());
+        register(new PlayerEspModule());
         register(new HudOverlayModule());
         register(new FullbrightModule());
         register(new OreEspModule());

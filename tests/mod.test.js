@@ -139,9 +139,38 @@ import java.io.File;
 public class RuntimeCheck {
     public static void main(String[] args) {
         ModuleManager mm = new ModuleManager();
-        if (mm.getAll().size() != 22) throw new AssertionError("Expected 22 modules, got " + mm.getAll().size());
-        if (mm.getById("killaura_pvp") == null) throw new AssertionError("Missing killaura_pvp");
+        if (mm.getAll().size() != 26) throw new AssertionError("Expected 26 modules, got " + mm.getAll().size());
+        for (String reqId : new String[]{"killaura_pvp", "xray", "player_esp", "flight", "auto_build"}) {
+            if (mm.getById(reqId) == null) throw new AssertionError("Missing module: " + reqId);
+        }
         if (mm.getById("killaura_pvp").getSettings().size() != 7) throw new AssertionError("Expected 7 settings on killaura_pvp");
+        if (mm.getById("xray").getSettings().size() != 8) throw new AssertionError("Expected 8 settings on xray");
+        if (mm.getById("player_esp").getSettings().size() != 6) throw new AssertionError("Expected 6 settings on player_esp");
+        if (mm.getById("flight").getSettings().size() != 4) throw new AssertionError("Expected 4 settings on flight");
+        if (mm.getById("auto_build").getSettings().size() != 5) throw new AssertionError("Expected 5 settings on auto_build");
+
+        // Verify WorldProjection 3D->2D math (camera at origin looking South yaw=0 pitch=0 fov=90)
+        com.vortexpve.mod.util.WorldProjection.onCameraAngles(new net.minecraft.client.Camera(), 0f, 0f, 0f);
+        com.vortexpve.mod.util.WorldProjection.onComputeFov(90f, true);
+        net.minecraft.client.Minecraft fakeMc = new net.minecraft.client.Minecraft();
+        fakeMc.player = new net.minecraft.client.player.LocalPlayer();
+        if (!com.vortexpve.mod.util.WorldProjection.beginFrame(fakeMc, 1000, 500)) {
+            throw new AssertionError("WorldProjection.beginFrame failed");
+        }
+        double[] centerP = com.vortexpve.mod.util.WorldProjection.project(0, 0, 10);
+        if (centerP == null || Math.abs(centerP[0] - 500.0) > 0.5 || Math.abs(centerP[1] - 250.0) > 0.5) {
+            throw new AssertionError("Center projection wrong");
+        }
+        // Looking South (+Z), West (-X) is to the RIGHT of screen (sx > 500), Up (+Y) is TOP (sy < 250)
+        double[] rightUpP = com.vortexpve.mod.util.WorldProjection.project(-5, 5, 10);
+        if (rightUpP == null || rightUpP[0] <= 550.0 || rightUpP[1] >= 200.0) {
+            throw new AssertionError("Right/Up projection sign wrong");
+        }
+        // Behind camera (-Z) must return null
+        if (com.vortexpve.mod.util.WorldProjection.project(0, 0, -5) != null) {
+            throw new AssertionError("Behind-camera point should return null");
+        }
+
         for (Category c : Category.values()) {
             if (mm.getByCategory(c).isEmpty()) throw new AssertionError("Empty category: " + c);
         }
@@ -191,7 +220,7 @@ public class RuntimeCheck {
   const cp = `${FORGE_JAR}:${stubsDir}`;
   execFileSync(javaBin, ['-cp', ecjJar, 'org.eclipse.jdt.internal.compiler.batch.Main', '-21', '-cp', cp, '-d', testDir, path.join(testDir, 'RuntimeCheck.java')], { stdio: 'pipe' });
   const out = execFileSync(javaBin, ['-cp', `${testDir}:${cp}`, 'RuntimeCheck'], { encoding: 'utf8' });
-  assert.match(out, /JAVA21_RUNTIME_OK modules=22/);
+  assert.match(out, /JAVA21_RUNTIME_OK modules=26/);
 });
 
 test('VortexPvE-Installer.exe is a valid 64-bit Windows PE32+ installer with embedded icon', () => {

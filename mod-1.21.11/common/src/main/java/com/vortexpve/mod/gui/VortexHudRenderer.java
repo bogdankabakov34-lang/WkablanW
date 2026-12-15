@@ -5,11 +5,17 @@ import com.vortexpve.mod.VortexConstants;
 import com.vortexpve.mod.module.PvEModule;
 import com.vortexpve.mod.module.impl.HudOverlayModule;
 import com.vortexpve.mod.module.impl.OreEspModule;
+import com.vortexpve.mod.module.impl.PlayerEspModule;
+import com.vortexpve.mod.module.impl.XRayModule;
 import com.vortexpve.mod.radar.OreRadarScanner;
 import com.vortexpve.mod.stats.SessionStats;
+import com.vortexpve.mod.util.PlayerUtil;
+import com.vortexpve.mod.util.WorldProjection;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,14 +30,38 @@ public final class VortexHudRenderer {
         // Drive hardware key polling + delayed /vortex command + 20Hz fallback tick on every frame
         VortexClient.onRenderFrame(mc);
 
+        Font font = mc.font;
+        int screenW = gg.guiWidth();
+        int screenH = gg.guiHeight();
+
+        // 0. 3D Projected World Overlays (X-Ray & PlayerESP) — rendered behind HUD pills & even if HUD is hidden
+        if (!(mc.screen instanceof ClickGuiScreen)) {
+            XRayModule xray = VortexClient.getModules().get(XRayModule.class);
+            PlayerEspModule playerEsp = VortexClient.getModules().get(PlayerEspModule.class);
+            boolean need3d = (xray != null && xray.isEnabled()) || (playerEsp != null && playerEsp.isEnabled());
+            if (need3d && WorldProjection.beginFrame(mc, screenW, screenH)) {
+                if (xray != null && xray.isEnabled()) {
+                    try {
+                        xray.renderWorldOverlay(gg, mc, font);
+                    } catch (Throwable t) {
+                        VortexClient.reportError("X-Ray", t);
+                    }
+                }
+                if (playerEsp != null && playerEsp.isEnabled()) {
+                    try {
+                        playerEsp.renderWorldOverlay(gg, mc, font);
+                    } catch (Throwable t) {
+                        VortexClient.reportError("PlayerESP", t);
+                    }
+                }
+            }
+        }
+
         if (mc.screen instanceof ClickGuiScreen) return;
 
         HudOverlayModule hud = VortexClient.getModules().get(HudOverlayModule.class);
         if (hud == null || !hud.isEnabled()) return;
 
-        Font font = mc.font;
-        int screenW = gg.guiWidth();
-        int screenH = gg.guiHeight();
         boolean compact = hud.style.getIndex() == 1;
 
         // 1. Watermark & Coords pill (Top-Left)
@@ -76,7 +106,18 @@ public final class VortexHudRenderer {
             y += 18;
         }
 
-        // 2. Live 2D Ore & Mob Radar (when OreESP is enabled)
+        // Nearby players alert pill when PlayerESP is active
+        PlayerEspModule playerEsp = VortexClient.getModules().get(PlayerEspModule.class);
+        if (playerEsp != null && playerEsp.isEnabled() && playerEsp.getNearbyPlayerCount() > 0 && !compact) {
+            String pLine = "Игроки [" + playerEsp.getNearbyPlayerCount() + "]: " + playerEsp.getNearestSummary();
+            int pw = font.width(pLine) + 12;
+            gg.fill(x, y, x + pw, y + 14, 0xCC1E0B1A);
+            gg.fill(x, y, x + 2, y + 14, 0xFFFF3B8D);
+            gg.drawString(font, pLine, x + 6, y + 3, 0xFFFBCFE8, true);
+            y += 18;
+        }
+
+        // 2. Live 2D Ore, Mob & Player Radar (when OreESP is enabled)
         OreEspModule oreEsp = VortexClient.getModules().get(OreEspModule.class);
         if (oreEsp != null && oreEsp.isEnabled() && oreEsp.showMinimap.get()) {
             renderRadar(gg, mc, font, x, y, oreEsp.radius.getInt());
@@ -175,6 +216,23 @@ public final class VortexHudRenderer {
             int by = cy + (int) Math.round(rz);
             if (bx >= x + 3 && bx <= x + size - 4 && by >= y + 3 && by <= y + size - 4) {
                 gg.fill(bx - 1, by - 1, bx + 2, by + 2, 0xFFFF4D6D);
+            }
+        }
+
+        // Draw other player blips (bright neon magenta)
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (PlayerUtil.isValidPlayerTarget(e, mc.player, false)) {
+                Player other = (Player) e;
+                double dx = other.getX() - px;
+                double dz = other.getZ() - pz;
+                double rx = (dx * cos + dz * sin) * scale;
+                double rz = (-dx * sin + dz * cos) * scale;
+                int bx = cx + (int) Math.round(rx);
+                int by = cy + (int) Math.round(rz);
+                if (bx >= x + 3 && bx <= x + size - 4 && by >= y + 3 && by <= y + size - 4) {
+                    gg.fill(bx - 2, by - 2, bx + 3, by + 3, 0xFFFF3B8D);
+                    gg.fill(bx - 1, by - 1, bx + 2, by + 2, 0xFFFFFFFF);
+                }
             }
         }
 

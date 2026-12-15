@@ -17,6 +17,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.Equippable;
@@ -285,6 +286,39 @@ public final class PlayerUtil {
 
     public static boolean isLogBlock(String path) {
         return path.endsWith("_log") || path.endsWith("_stem") || path.endsWith("_wood");
+    }
+
+    public static boolean isSolidBuildingBlock(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        if (!(stack.getItem() instanceof BlockItem)) return false;
+        String p = getItemPath(stack);
+        if (p.isEmpty()) return false;
+        if (p.contains("torch") || p.contains("sapling") || p.contains("flower")
+            || p.contains("tulip") || p.contains("carpet") || p.contains("rail")
+            || p.contains("sign") || p.contains("button") || p.contains("pressure_plate")
+            || p.contains("bed") || p.contains("chest") || p.contains("barrel")
+            || p.contains("shulker") || p.contains("furnace") || p.contains("anvil")
+            || p.contains("ladder") || p.contains("vine") || p.contains("door")
+            || p.contains("trapdoor") || p.contains("banner") || p.contains("skull")
+            || p.contains("head") || p.contains("tnt") || p.contains("cactus")
+            || p.contains("web") || p.contains("scaffolding") || p.contains("snow")
+            || p.contains("redstone") || p.contains("lever") || p.contains("repeater")
+            || p.contains("comparator") || p.contains("seed") || p.contains("mushroom")
+            || p.contains("fern") || p.contains("grass") || p.contains("coral")) {
+            return false;
+        }
+        return true;
+    }
+
+    public static int findBuildingBlockSlot(Player player) {
+        if (player == null) return -1;
+        Inventory inv = player.getInventory();
+        for (int i = 0; i < 9; i++) {
+            if (isSolidBuildingBlock(inv.getItem(i))) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     public static void setClientGlowing(Entity entity, boolean glowing) {

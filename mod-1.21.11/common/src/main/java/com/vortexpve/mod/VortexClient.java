@@ -245,6 +245,10 @@ public final class VortexClient {
                         return 1;
                     }))
                     .then(Commands.literal("pvp").executes(ctx -> toggleModuleCommand("killaura_pvp")))
+                    .then(Commands.literal("xray").executes(ctx -> toggleModuleCommand("xray")))
+                    .then(Commands.literal("esp").executes(ctx -> toggleModuleCommand("player_esp")))
+                    .then(Commands.literal("fly").executes(ctx -> toggleModuleCommand("flight")))
+                    .then(Commands.literal("build").executes(ctx -> toggleModuleCommand("auto_build")))
                     .then(Commands.literal("mob").executes(ctx -> applyPresetCommand("mob_farm", "Моб-ферма")))
                     .then(Commands.literal("mine").executes(ctx -> applyPresetCommand("diamond_mine", "Шахта")))
                     .then(Commands.literal("farm").executes(ctx -> applyPresetCommand("auto_farm", "Ферма")))
