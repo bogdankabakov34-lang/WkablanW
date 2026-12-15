@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VortexPvE — OBS Studio Transparent HUD Overlay</title>
+  <link rel="icon" href="/favicon.ico" />
+  <style>
+    :root {
+      --a1: #38bdf8;
+      --a2: #a855f7;
+    }
+    [data-theme="emerald"] { --a1: #22d3ee; --a2: #10b981; }
+    [data-theme="nether"] { --a1: #fb923c; --a2: #f43f5e; }
+    [data-theme="amethyst"] { --a1: #e879f9; --a2: #facc15; }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      color: #f8fafc;
+    }
+
+    .preview-bar {
+      position: fixed; top: 14px; left: 14px;
+      background: rgba(9, 14, 28, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 12px; padding: 9px 14px;
+      font-size: 12px; display: flex; align-items: center; gap: 10px;
+      backdrop-filter: blur(12px); z-index: 20;
+    }
+    .preview-bar a, .preview-bar button {
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe; padding: 4px 10px; border-radius: 7px;
+      cursor: pointer; text-decoration: none; font-size: 11.5px; font-weight: 700;
+    }
+
+    /* Pro ClickGUI ArrayList with Flowing Neon Gradient Edge */
+    .arraylist {
+      position: fixed; top: 20px; right: 20px;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 3px;
+    }
+
+    .hud-watermark {
+      background: linear-gradient(120deg, var(--a1), var(--a2), var(--a1));
+      background-size: 200% 100%;
+      animation: flowGrad 4s linear infinite;
+      padding: 7px 16px; border-radius: 10px;
+      font-weight: 900; font-size: 15px; letter-spacing: 0.9px;
+      margin-bottom: 7px;
+      box-shadow: 0 6px 26px rgba(0, 0, 0, 0.55);
+      display: flex; align-items: center; gap: 8px;
+    }
+    @keyframes flowGrad {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    .array-item {
+      background: rgba(6, 10, 20, 0.8);
+      border-right: 3.5px solid var(--a1);
+      padding: 4px 11px; border-radius: 6px 0 0 6px;
+      font-size: 13px; font-weight: 800;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      backdrop-filter: blur(8px);
+      display: flex; align-items: center; gap: 7px;
+      animation: slideIn 0.22s ease;
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }
+
+    /* Bottom-Left Glass Telemetry Card */
+    .telemetry-card {
+      position: fixed; bottom: 22px; left: 22px; width: 356px;
+      background: rgba(6, 10, 20, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-top: 2px solid var(--a1);
+      border-radius: 15px; padding: 15px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+
+    .tc-head { display: flex; justify-content: space-between; align-items: center; }
+    .tc-bot { font-weight: 900; font-size: 15.5px; }
+    .tc-badges { display: flex; gap: 6px; align-items: center; }
+    .tc-ver {
+      font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
+      background: rgba(16, 185, 129, 0.22); color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+    .tc-timer {
+      font-size: 11px; font-weight: 800; font-family: monospace;
+      padding: 2px 8px; border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08); color: #e2e8f0;
+    }
+
+    .tc-task {
+      font-size: 12.5px; font-weight: 800; color: #fff;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.22), rgba(168, 85, 247, 0.16));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 6px 10px; border-radius: 8px;
+    }
+
+    .bars { display: flex; flex-direction: column; gap: 5px; }
+    .bar-row { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 800; }
+    .bar-row span:first-child { width: 58px; }
+    .track { flex: 1; height: 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+    .fill { height: 100%; border-radius: 99px; transition: width 0.25s; }
+
+    .tc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; text-align: center; }
+    .tc-metric {
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 9px; padding: 7px 4px;
+    }
+    .tc-metric strong { display: block; font-size: 16px; font-family: monospace; color: #fff; }
+    .tc-metric span { font-size: 10px; color: #94a3b8; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="preview-bar" id="previewBar">
+    <span>🎬 <strong>OBS Browser Source HUD</strong> — добавьте URL с <code>?obs=1</code> (фон прозрачный!)</span>
+    <button id="btnToggleBg">Фон превью</button>
+    <a href="/">← Панель</a>
+  </div>
+
+  <div class="arraylist" id="arrayList">
+    <div class="hud-watermark">⚡ VORTEX PvE v2.0</div>
+  </div>
+
+  <div class="telemetry-card">
+    <div class="tc-head">
+      <div class="tc-bot" id="hudBotName">Загрузка...</div>
+      <div class="tc-badges">
+        <span class="tc-timer" id="hudTimer">00:00:00</span>
+        <span class="tc-ver" id="hudVersion">—</span>
+      </div>
+    </div>
+    <div class="tc-task" id="hudTask">⚡ Инициализация...</div>
+    <div class="bars">
+      <div class="bar-row">
+        <span>❤ HP</span>
+        <div class="track"><div class="fill" id="hudHp" style="width:100%; background:linear-gradient(90deg,#ef4444,#fb7185);"></div></div>
+        <span id="hudHpTxt">20</span>
+      </div>
+      <div class="bar-row">
+        <span>🍖 Еда</span>
+        <div class="track"><div class="fill" id="hudFood" style="width:100%; background:linear-gradient(90deg,#d97706,#fbbf24);"></div></div>
+        <span id="hudFoodTxt">20</span>
+      </div>
+      <div class="bar-row">
+        <span>✨ XP</span>
+        <div class="track"><div class="fill" id="hudXp" style="width:50%; background:linear-gradient(90deg,#059669,#4ade80);"></div></div>
+        <span id="hudXpTxt">L0</span>
+      </div>
+    </div>
+    <div class="tc-grid">
+      <div class="tc-metric"><strong id="hudKills">0</strong><span>⚔ Мобов/ч</span></div>
+      <div class="tc-metric"><strong id="hudBlocks">0</strong><span>⛏ Блоков/ч</span></div>
+      <div class="tc-metric"><strong id="hudCrops">0</strong><span>🌾 Урожая/ч</span></div>
+    </div>
+  </div>
+
+  <script src="/overlay.js"></script>
+</body>
+</html>
