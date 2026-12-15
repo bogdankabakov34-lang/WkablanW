@@ -77,6 +77,8 @@ assert f_majors == {65}, f"Expected Java 21 bytecode (65), got {f_majors}"
 assert not any("net/neoforged/" in r for r in f_refs), "Forge JAR must not reference NeoForge!"
 assert any("net/minecraftforge/event/TickEvent$ClientTickEvent$Post.BUS" in r for r in f_refs)
 assert any("net/minecraftforge/client/event/AddGuiOverlayLayersEvent.BUS" in r for r in f_refs)
+assert any("net/minecraftforge/client/event/RegisterClientCommandsEvent.BUS" in r for r in f_refs)
+assert any("org/lwjgl/glfw/GLFW.glfwGetKey" in r for r in f_refs)
 
 # 2. Verify NeoForge 1.21.11 JAR
 n_names, n_classes, n_majors, n_refs = inspect_jar("${NEOFORGE_JAR}")
@@ -87,6 +89,8 @@ assert n_majors == {65}, f"Expected Java 21 bytecode (65), got {n_majors}"
 assert not any("net/minecraftforge/" in r for r in n_refs), "NeoForge JAR must not reference Forge!"
 assert any("net/neoforged/neoforge/common/NeoForge.EVENT_BUS" in r for r in n_refs)
 assert any("net/neoforged/neoforge/client/event/RenderGuiEvent$Post.getGuiGraphics" in r for r in n_refs)
+assert any("net/neoforged/neoforge/client/event/RegisterClientCommandsEvent.getDispatcher" in r for r in n_refs)
+assert any("org/lwjgl/glfw/GLFW.glfwGetKey" in r for r in n_refs)
 
 # 3. Verify 1.21.11 Mojmap compliance on BOTH JARs (no stale pre-1.21.11 symbols!)
 for label, refs in [("Forge", f_refs), ("NeoForge", n_refs)]:
@@ -171,6 +175,12 @@ public class RuntimeCheck {
         if (!"RSHIFT".equals(VortexConstants.getKeyDisplayName(344))) {
             throw new AssertionError("Key name failed");
         }
+        if (!com.vortexpve.mod.VortexClient.isMenuTriggerKey(344)
+                || !com.vortexpve.mod.VortexClient.isMenuTriggerKey(295)
+                || !com.vortexpve.mod.VortexClient.isMenuTriggerKey(260)) {
+            throw new AssertionError("Menu trigger keys check failed");
+        }
+        com.vortexpve.mod.VortexClient.registerClientCommands(new com.mojang.brigadier.CommandDispatcher<>());
         System.out.println("JAVA21_RUNTIME_OK modules=" + mm.getAll().size());
     }
 }

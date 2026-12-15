@@ -31,12 +31,13 @@ public class ClickGuiScreen extends Screen {
     private record PresetBtn(String id, String label, int color, int x, int y, int w, int h) {}
     private record SliderZone(DoubleSetting setting, int x, int y, int w, int h) {}
 
+    private final long openedAtMs = System.currentTimeMillis();
     private int scrollOffset = 0;
     private PvEModule listeningKeyModule = null;
     private DoubleSetting draggingSlider = null;
     private int draggingSliderX = 0;
     private int draggingSliderW = 1;
-    private String hoveredHint = "ЛКМ по функции: Вкл/Выкл  |  ПКМ по функции: Открыть настройки и ползунки  |  ESC или RShift: Закрыть";
+    private String hoveredHint = "ЛКМ по функции: Вкл/Выкл  |  ПКМ по функции: Открыть настройки и ползунки  |  ESC или RShift / F6: Закрыть";
 
     private final List<PresetBtn> presetButtons = new ArrayList<>();
     private final List<SliderZone> sliderZones = new ArrayList<>();
@@ -54,8 +55,9 @@ public class ClickGuiScreen extends Screen {
     @Override
     public void onClose() {
         VortexClient.saveConfig();
-        if (this.minecraft != null) {
-            this.minecraft.setScreen(null);
+        Minecraft mc = this.minecraft != null ? this.minecraft : Minecraft.getInstance();
+        if (mc != null) {
+            mc.setScreen(null);
         }
     }
 
@@ -67,8 +69,12 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public void render(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
-        if (this.font == null) return;
-        hoveredHint = "ЛКМ: Вкл/Выкл  |  ПКМ: Настройки и бинды  |  Колесо: Прокрутка  |  ESC / RShift: Закрыть";
+        if (this.font == null) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc == null || mc.font == null) return;
+            this.font = mc.font;
+        }
+        hoveredHint = "ЛКМ: Вкл/Выкл  |  ПКМ: Настройки и бинды  |  Колесо: Прокрутка  |  ESC / RShift / F6: Закрыть";
         presetButtons.clear();
         sliderZones.clear();
 
@@ -396,8 +402,14 @@ public class ClickGuiScreen extends Screen {
             VortexClient.saveConfig();
             return true;
         }
-        if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_RIGHT_SHIFT) {
+        if (key == GLFW.GLFW_KEY_ESCAPE) {
             onClose();
+            return true;
+        }
+        if (VortexClient.isMenuTriggerKey(key)) {
+            if (System.currentTimeMillis() - openedAtMs >= 220L) {
+                onClose();
+            }
             return true;
         }
         return super.keyPressed(event);

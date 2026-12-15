@@ -20,6 +20,10 @@ public final class VortexHudRenderer {
     public static void render(GuiGraphics gg) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.player == null || mc.level == null || mc.font == null || gg == null) return;
+
+        // Drive hardware key polling + delayed /vortex command + 20Hz fallback tick on every frame
+        VortexClient.onRenderFrame(mc);
+
         if (mc.screen instanceof ClickGuiScreen) return;
 
         HudOverlayModule hud = VortexClient.getModules().get(HudOverlayModule.class);
@@ -35,8 +39,8 @@ public final class VortexHudRenderer {
         int y = 8;
         String title = "VORTEX PvE";
         String sub = compact
-            ? "RShift"
-            : ("1.21.11 | RShift: Меню | " + mc.getFps() + " FPS");
+            ? "RShift / F6"
+            : ("1.21.11 | RShift / F6 / /vortex | " + mc.getFps() + " FPS");
         int wTitle = font.width(title);
         int wSub = font.width(sub);
         int boxW = wTitle + wSub + 22;
@@ -48,6 +52,16 @@ public final class VortexHudRenderer {
         gg.drawString(font, title, x + 7, y + 5, 0xFF38BDF8, true);
         gg.drawString(font, sub, x + 13 + wTitle, y + 5, 0xFFE2E8F0, true);
         y += boxH + 4;
+
+        String recentErr = VortexClient.getRecentError();
+        if (recentErr != null) {
+            String errLine = "ERR: " + (recentErr.length() > 64 ? recentErr.substring(0, 64) : recentErr);
+            int ew = font.width(errLine) + 12;
+            gg.fill(x, y, x + ew, y + 14, 0xCC450A0A);
+            gg.fill(x, y, x + 2, y + 14, 0xFFFF4D6D);
+            gg.drawString(font, errLine, x + 6, y + 3, 0xFFFCA5A5, true);
+            y += 18;
+        }
 
         if (hud.showCoords.get() && !compact) {
             String coords = String.format("XYZ: %d, %d, %d  |  HP: %.0f",

@@ -8,6 +8,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -18,6 +19,7 @@ public final class VortexPvENeoForgeMod {
         modEventBus.addListener(RegisterKeyMappingsEvent.class, e -> e.register(VortexClient.getOrCreateMenuKey()));
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> VortexClient.onClientTick());
         NeoForge.EVENT_BUS.addListener(InputEvent.Key.class, e -> VortexClient.onRawKey(e.getKey(), e.getAction()));
+        NeoForge.EVENT_BUS.addListener(RegisterClientCommandsEvent.class, e -> VortexClient.registerClientCommands(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(RenderGuiEvent.Post.class, e -> VortexHudRenderer.render(e.getGuiGraphics()));
     }
 }

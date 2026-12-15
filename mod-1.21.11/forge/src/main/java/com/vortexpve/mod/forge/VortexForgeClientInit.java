@@ -6,6 +6,7 @@ import com.vortexpve.mod.gui.VortexHudRenderer;
 import net.minecraft.resources.Identifier;
 import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
 import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
 
@@ -16,6 +17,7 @@ public final class VortexForgeClientInit {
         RegisterKeyMappingsEvent.BUS.addListener(e -> e.register(VortexClient.getOrCreateMenuKey()));
         TickEvent.ClientTickEvent.Post.BUS.addListener(e -> VortexClient.onClientTick());
         InputEvent.Key.BUS.addListener(e -> VortexClient.onRawKey(e.getKey(), e.getAction()));
+        RegisterClientCommandsEvent.BUS.addListener(e -> VortexClient.registerClientCommands(e.getDispatcher()));
         AddGuiOverlayLayersEvent.BUS.addListener(e -> e.getLayeredDraw().add(
             Identifier.fromNamespaceAndPath(VortexConstants.MOD_ID, "hud"),
             (gg, dt) -> VortexHudRenderer.render(gg)

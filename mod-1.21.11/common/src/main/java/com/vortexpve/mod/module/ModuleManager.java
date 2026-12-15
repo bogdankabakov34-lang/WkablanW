@@ -91,7 +91,9 @@ public final class ModuleManager {
             if (m.isEnabled()) {
                 try {
                     m.onTick(mc);
-                } catch (Throwable ignored) {}
+                } catch (Throwable t) {
+                    com.vortexpve.mod.VortexClient.reportError(m.getId(), t);
+                }
             }
         }
     }
