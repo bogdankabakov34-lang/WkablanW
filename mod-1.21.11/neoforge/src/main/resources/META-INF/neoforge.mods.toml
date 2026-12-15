@@ -1,0 +1,25 @@
+license="MIT"
+
+[[mods]]
+modId="vortexpve"
+version="1.0.0"
+displayName="VortexPvE Menu"
+authors="VortexPvE"
+description='''Внутриигровое PvE-меню (Right Shift) для Minecraft 1.21.11 (NeoForge 21.11):
+KillAura PvE, AutoWeapon, AutoCrit, AutoEat, AutoTotem, AutoArmor, AutoSprint, AutoMLG, AntiAFK,
+AutoTool, AutoMine, VeinMiner, AutoTorch, AutoFarm, AutoBoneMeal, AutoFish, AutoBreed,
+Fullbright, OreESP 2D-Радар, MobESP и неоновый HUD.'''
+
+[[dependencies.vortexpve]]
+    modId="neoforge"
+    type="required"
+    versionRange="[21.11.0-beta,)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.vortexpve]]
+    modId="minecraft"
+    type="required"
+    versionRange="[1.21.11]"
+    ordering="NONE"
+    side="CLIENT"
