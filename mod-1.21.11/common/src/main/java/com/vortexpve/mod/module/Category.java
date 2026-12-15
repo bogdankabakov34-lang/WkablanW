@@ -1,7 +1,7 @@
 package com.vortexpve.mod.module;
 
 public enum Category {
-    COMBAT("Бой PvE", 0xFFFF5E7E),
+    COMBAT("Бой", 0xFFFF5E7E),
     SURVIVAL("Выживание", 0xFF34D399),
     MINING("Добыча", 0xFF38BDF8),
     FARMING("Ферма", 0xFFFBBF24),

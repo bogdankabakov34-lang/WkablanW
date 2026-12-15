@@ -15,7 +15,8 @@ public final class ModuleManager {
     private final List<PvEModule> allModules = new ArrayList<>();
 
     public ModuleManager() {
-        // Combat PvE
+        // Combat
+        register(new KillAuraPvPModule());
         register(new KillAuraPvEModule());
         register(new AutoWeaponModule());
         register(new AutoCritModule());

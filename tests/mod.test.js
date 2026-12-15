@@ -139,7 +139,9 @@ import java.io.File;
 public class RuntimeCheck {
     public static void main(String[] args) {
         ModuleManager mm = new ModuleManager();
-        if (mm.getAll().size() != 21) throw new AssertionError("Expected 21 modules, got " + mm.getAll().size());
+        if (mm.getAll().size() != 22) throw new AssertionError("Expected 22 modules, got " + mm.getAll().size());
+        if (mm.getById("killaura_pvp") == null) throw new AssertionError("Missing killaura_pvp");
+        if (mm.getById("killaura_pvp").getSettings().size() != 7) throw new AssertionError("Expected 7 settings on killaura_pvp");
         for (Category c : Category.values()) {
             if (mm.getByCategory(c).isEmpty()) throw new AssertionError("Empty category: " + c);
         }
@@ -189,7 +191,7 @@ public class RuntimeCheck {
   const cp = `${FORGE_JAR}:${stubsDir}`;
   execFileSync(javaBin, ['-cp', ecjJar, 'org.eclipse.jdt.internal.compiler.batch.Main', '-21', '-cp', cp, '-d', testDir, path.join(testDir, 'RuntimeCheck.java')], { stdio: 'pipe' });
   const out = execFileSync(javaBin, ['-cp', `${testDir}:${cp}`, 'RuntimeCheck'], { encoding: 'utf8' });
-  assert.match(out, /JAVA21_RUNTIME_OK modules=21/);
+  assert.match(out, /JAVA21_RUNTIME_OK modules=22/);
 });
 
 test('VortexPvE-Installer.exe is a valid 64-bit Windows PE32+ installer with embedded icon', () => {

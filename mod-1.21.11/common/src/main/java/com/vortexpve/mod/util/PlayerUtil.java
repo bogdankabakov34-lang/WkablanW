@@ -105,6 +105,15 @@ public final class PlayerUtil {
         return animal.isAlive() && !animal.isDeadOrDying() && animal.getHealth() > 0.0f;
     }
 
+    public static boolean isValidPlayerTarget(Entity entity, Player self, boolean ignoreCreative) {
+        if (entity == null || entity == self) return false;
+        if (!(entity instanceof Player other)) return false;
+        if (!other.isAlive() || other.isDeadOrDying() || other.getHealth() <= 0.0f) return false;
+        if (other.isSpectator()) return false;
+        if (ignoreCreative && other.hasInfiniteMaterials()) return false;
+        return true;
+    }
+
     public static int scoreWeapon(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return 0;
         String path = getItemPath(stack);

@@ -244,6 +244,7 @@ public final class VortexClient {
                         requestOpenMenuLater();
                         return 1;
                     }))
+                    .then(Commands.literal("pvp").executes(ctx -> toggleModuleCommand("killaura_pvp")))
                     .then(Commands.literal("mob").executes(ctx -> applyPresetCommand("mob_farm", "Моб-ферма")))
                     .then(Commands.literal("mine").executes(ctx -> applyPresetCommand("diamond_mine", "Шахта")))
                     .then(Commands.literal("farm").executes(ctx -> applyPresetCommand("auto_farm", "Ферма")))
@@ -262,6 +263,18 @@ public final class VortexClient {
         MODULES.applyPreset(presetId, mc);
         saveConfig();
         PlayerUtil.notifyActionBar(mc, "§b⚡ VortexPvE §7» Пресет: §f" + label);
+        return 1;
+    }
+
+    private static int toggleModuleCommand(String moduleId) {
+        Minecraft mc = Minecraft.getInstance();
+        ensureConfigLoaded();
+        PvEModule m = MODULES.getById(moduleId);
+        if (m != null) {
+            m.toggle(mc);
+            saveConfig();
+            PlayerUtil.notifyActionBar(mc, "§b⚡ VortexPvE §7» §f" + m.getName() + (m.isEnabled() ? " §aВКЛ" : " §cВЫКЛ"));
+        }
         return 1;
     }
 }
