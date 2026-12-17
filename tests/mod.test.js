@@ -71,6 +71,7 @@ def inspect_jar(jar_path):
 # 1. Verify Forge 1.21.11 JAR
 f_names, f_classes, f_majors, f_refs = inspect_jar("${FORGE_JAR}")
 assert "META-INF/mods.toml" in f_names
+assert "pack.mcmeta" in f_names, "Forge JAR MUST include pack.mcmeta or Forge 61 shuts down BusGroup.DEFAULT!"
 assert "META-INF/neoforge.mods.toml" not in f_names
 assert "com/vortexpve/mod/forge/VortexPvEForgeMod.class" in f_names
 assert f_majors == {65}, f"Expected Java 21 bytecode (65), got {f_majors}"
@@ -83,6 +84,7 @@ assert any("org/lwjgl/glfw/GLFW.glfwGetKey" in r for r in f_refs)
 # 2. Verify NeoForge 1.21.11 JAR
 n_names, n_classes, n_majors, n_refs = inspect_jar("${NEOFORGE_JAR}")
 assert "META-INF/neoforge.mods.toml" in n_names
+assert "pack.mcmeta" in n_names
 assert "META-INF/mods.toml" not in n_names
 assert "com/vortexpve/mod/neoforge/VortexPvENeoForgeMod.class" in n_names
 assert n_majors == {65}, f"Expected Java 21 bytecode (65), got {n_majors}"
@@ -91,6 +93,19 @@ assert any("net/neoforged/neoforge/common/NeoForge.EVENT_BUS" in r for r in n_re
 assert any("net/neoforged/neoforge/client/event/RenderGuiEvent$Post.getGuiGraphics" in r for r in n_refs)
 assert any("net/neoforged/neoforge/client/event/RegisterClientCommandsEvent.getDispatcher" in r for r in n_refs)
 assert any("org/lwjgl/glfw/GLFW.glfwGetKey" in r for r in n_refs)
+
+# 2b. Verify pack.mcmeta JSON satisfies MC 1.21.11 PackFormat for BOTH CLIENT_RESOURCES (75.0, preMinor=64) & SERVER_DATA (94.1, preMinor=81)
+import json as _json
+for jp in ["${FORGE_JAR}", "${NEOFORGE_JAR}"]:
+    with zipfile.ZipFile(jp) as zf:
+        pm = _json.loads(zf.read("pack.mcmeta").decode("utf-8"))
+        pk = pm["pack"]
+        assert isinstance(pk["description"], str) and len(pk["description"]) > 0
+        mn, mx = pk["min_format"], pk["max_format"]
+        sf = pk["supported_formats"]
+        pf = pk["pack_format"]
+        assert mn <= 64 and mx >= 95, f"pack.mcmeta must span client (75) & server (94): {pk}"
+        assert sf == [mn, mx] and mn <= pf <= mx, f"Inconsistent pre/post-minor pack.mcmeta fields: {pk}"
 
 # 3. Verify 1.21.11 Mojmap compliance on BOTH JARs (no stale pre-1.21.11 symbols!)
 for label, refs in [("Forge", f_refs), ("NeoForge", n_refs)]:
